@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaH Classification Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, exact — an assessor's working form.
+   IDEA: the IAT form itself with a live result slip pinned on top.
+   PICTURE: the result slip — level large, scores and compounding meter.
+   COLOUR/TYPE: white, deep teal ink, coral accent for the result; Public Sans.
+   LAYOUT: one column form; sticky result bar; sections fold. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1517);--card:light-dark(#f3f7f7,#13211f);--ink:light-dark(#10292b,#e4efee);--mute:light-dark(#4d6567,#9bb3b2);--line:light-dark(#d5e2e2,#284040);--teal:light-dark(#0f5e63,#5cc2c0);--acc:light-dark(#d9533a,#ff8a6e);--warn:light-dark(#8a5a00,#f2c46d);--warnbg:light-dark(#fff4dc,#2e2510)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;margin:0}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;font-size:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--teal);color:#fff;padding:20px 0 16px}
+header h1{font-size:clamp(24px,5vw,34px);font-weight:700}
+header p{margin:6px 0 0;opacity:.9;font-size:14px}
+#upd{display:none;background:var(--warnbg);color:var(--warn);padding:10px 0;font-size:14px}
+</style>
+<header><div class="wrap">
+  <h1>SaH classification calculator</h1>
+  <p style="font-weight:700;font-size:16px;opacity:1;background:rgba(255,255,255,.15);border-radius:8px;padding:10px 12px;margin:10px 0">The IAT is the official result. Use the calculator to check and to explore, ask follow-up questions in every area, and record the reason for any change.</p>
+  <p>Guide only, based on the Department's <em>Support at Home classification algorithm technical details</em> (6 October 2026). The IAT result is the official result.</p>
+</div></header>
+<div id="upd"><div class="wrap" id="updtxt"></div></div>
+
+<style>
+#slip{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.slip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:10px 0}
+.lvl{font-size:clamp(28px,8vw,44px);font-weight:700;color:var(--acc);line-height:1;white-space:nowrap}
+.lvl small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:2px}
+.nums{font-size:14px;color:var(--mute)}.nums b{color:var(--ink)}
+.meter{height:8px;border-radius:4px;background:var(--line);margin-top:6px;position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--teal);border-radius:4px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--teal);background:transparent;color:var(--teal);font-weight:600;cursor:pointer}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<div id="slip"><div class="wrap slip">
+  <div class="lvl"><small>Result</small><span id="lvl">–</span><small id="pline" style="margin-top:4px">Priority: Standard</small></div>
+  <div class="nums" id="nums">Answer the questions below.</div>
+  <button class="btn" id="newbtn" type="button">New client</button>
+</div></div>
+
+<style>
+main{padding:12px 0 40px}
+details.sec{border:1px solid var(--line);border-radius:12px;margin:14px 0;background:var(--card)}
+details.sec>summary{cursor:pointer;padding:14px 16px;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.sec>summary::after{content:"+";color:var(--teal)}details.sec[open]>summary::after{content:"–"}
+.in{padding:0 16px 16px}
+.q{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.q label{font-weight:600;font-size:15px}
+.q select,.f select,.f input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);color:var(--ink)}
+.q select.miss{border-color:var(--acc)}
+.qh{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:13px;color:var(--mute);font-weight:600}
+.f{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.f label{font-size:15px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:15px}
+.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+h3{font-size:16px;margin:16px 0 4px;color:var(--teal)}
+.note{font-size:13px;color:var(--mute);margin:6px 0}
+@media(max-width:600px){.q,.qh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.q label{grid-column:1/-1}.qh span:first-child{display:none}.f{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main class="wrap">
+<details class="sec" open><summary>1. Function and needs met<span class="prog" id="prog1"></span></summary><div class="in">
+  <p class="note">Choose the function answer, then whether the need is met. "Without help" sets needs met to 2 automatically.</p>
+  <div class="qh"><span>Question</span><span>Function</span><span>Needs met</span></div>
+  <div id="fq"><div class="warnbox" style="background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:15px"><b>The questions have not loaded.</b> This happens when the file is opened in a phone's file preview, which blocks the calculator. Open the calculator from its web link instead (the claude.ai link or your team's GitHub link) in Safari or Chrome.</div></div>
+</div></details>
+
+<details class="sec" open><summary>2. Compounding factors<span class="prog" id="prog2"></span></summary><div class="in">
+  <h3>Continence<button class="ib" type="button" data-i="contc" aria-label="About this">i</button></h3><div class="info" id="i_contc" hidden></div>
+  <p class="note" style="font-size:15px;color:var(--ink)" id="contc">Taken from the bladder and bowel answers in section 1.</p>
+  <h3>Carer<button class="ib" type="button" data-i="carer" aria-label="About this">i</button></h3><div class="info" id="i_carer" hidden></div>
+  <div class="f"><label for="carer">Factors affecting carer availability and sustainability of care relationship (any carer)</label><select id="carer"><option value="">Select…</option><option value="1">Yes</option><option value="0">No</option></select></div>
+  <h3>Frailty (1 point each, maximum 5)<button class="ib" type="button" data-i="frail" aria-label="About this">i</button></h3><div class="info" id="i_frail" hidden></div>
+  <div class="f"><label for="fr_w">Unintentional weight loss, last 3 months</label><select id="fr_w"><option value="">Select…</option><option value="0">None, or 1–5 kg / less than 5%</option><option value="1">More than 5 kg or more than 5%</option></select></div>
+  <div class="f"><label for="fr_t">Time felt tired, past 4 weeks</label><select id="fr_t"><option value="">Select…</option><option value="0">Some, a little or none of the time</option><option value="1">All of the time</option></select></div>
+  <div class="f"><label for="fr_s">Difficulty walking up 10 steps without resting, by themselves, no aids</label><select id="fr_s"><option value="">Select…</option><option value="1">Yes</option><option value="0">No</option></select></div>
+  <div class="f"><label for="fr_m">Difficulty walking 300 m, no aids</label><select id="fr_m"><option value="">Select…</option><option value="1">Yes</option><option value="0">No</option></select></div>
+  <p class="note">Listed illnesses (5 or more = 1 point): <b id="illn">0 ticked</b></p>
+  <div id="ill"></div>
+  <h3>Social (loneliness)<button class="ib" type="button" data-i="lonely" aria-label="About this">i</button></h3><div class="info" id="i_lonely" hidden></div>
+  <div class="f"><label for="lonely">Do you ever feel lonely, down or socially isolated?</label><select id="lonely"><option value="">Select…</option><option value="0">No, not at all</option><option value="0">Not sure</option><option value="1">Occasionally</option><option value="1">Sometimes</option><option value="1">Most of the time</option></select></div>
+  <h3>Cognition (any one = yes)<button class="ib" type="button" data-i="cog" aria-label="About this">i</button></h3><div class="info" id="i_cog" hidden></div>
+  <label class="chk"><input type="checkbox" id="c_none">No cognitive concerns identified (none of the below apply)</label>
+  <label class="chk"><input type="checkbox" id="c_dem">Dementia diagnosis confirmed by a geriatrician or neurologist</label>
+  <label class="chk"><input type="checkbox" id="c_cond">Listed health condition recorded (codes 0551, 0570, 0571, 0585, 0606, 1505)</label>
+  <div class="f"><label for="c_g1">GPCOG Step 1 score (0–9). Below 5 counts.</label><input id="c_g1" type="number" min="0" max="9" inputmode="numeric"></div>
+  <div class="f"><label for="c_g2">GPCOG Step 2 informant score (0–6). Below 4 counts.</label><input id="c_g2" type="number" min="0" max="6" inputmode="numeric"></div>
+  <div class="f"><label for="c_kr">KICA-Cog remote score. Below 34 counts.</label><input id="c_kr" type="number" inputmode="numeric"></div>
+  <div class="f"><label for="c_ku">KICA-Cog regional/urban score. 35 or below counts.</label><input id="c_ku" type="number" inputmode="numeric"></div>
+  <div class="f"><label for="c_kc">KICA Carer score. 3 or above counts.</label><input id="c_kc" type="number" inputmode="numeric"></div>
+  <h3>PHQ-4 (mood)<button class="ib" type="button" data-i="phq" aria-label="About this">i</button></h3><div class="info" id="i_phq" hidden></div>
+  <div id="phq"></div>
+  <p class="note">GDS and other follow-up mood questions are not used by the algorithm.</p>
+</div></details>
+
+<style>
+.ib{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:6px;border-radius:50%;border:1px solid var(--teal);background:transparent;color:var(--teal);font:700 13px/1 inherit;cursor:pointer;vertical-align:middle}
+.ib{position:relative}.ib::before{content:'';position:absolute;inset:-9px}
+.info{grid-column:1/-1;background:var(--bg);border-left:3px solid var(--teal);padding:8px 10px;font-size:14px;color:var(--ink);border-radius:4px}
+.prog{font-size:13px;font-weight:600;color:var(--mute);margin-left:auto;margin-right:10px;align-self:center;white-space:nowrap}
+.prog.done{color:var(--teal)}
+.case{border-top:1px solid var(--line);padding:12px 0}.case h3{margin:0 0 4px}
+.res table{width:100%;border-collapse:collapse;font-size:15px}
+.res td{padding:8px 4px;border-top:1px solid var(--line)}.res td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.warnbox{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:14px;margin:10px 0}
+.big{font-size:20px;font-weight:700;margin:8px 0}
+</style>
+<details class="sec res" open><summary>3. Result and working</summary><div class="in" id="res"><p class="note">The working appears here as you answer.</p></div></details>
+
+<details class="sec" open><summary>4. Priority (how quickly services start)<span class="prog" id="prio_s"></span></summary><div class="in">
+  <p class="note">Separate from the classification. Based on the Aged Care Rules 2025 (section 87-5) and the Department's priority categories page, not the classification spreadsheet.</p>
+  <label class="chk"><input type="checkbox" class="pr" data-p="1" id="pr1">Lives alone (1 point)</label>
+  <label class="chk"><input type="checkbox" class="pr" data-p="1" id="pr2">Identifies as Aboriginal or Torres Strait Islander (1 point)</label>
+  <label class="chk"><input type="checkbox" class="pr" data-p="1" id="pr3">Has an assessed cognitive impairment (1 point)</label>
+  <label class="chk"><input type="checkbox" class="pr" data-p="1" id="pr4">Experiencing homelessness or at risk of homelessness (1 point)</label>
+  <label class="chk"><input type="checkbox" class="pr" data-p="1" id="pr5">Waited more than 6 months from initial assessment referral and lives in certain regional or remote areas (1 point)</label>
+  <label class="chk"><input type="checkbox" class="pr" data-p="2" id="pr6">Requires urgent service provision, as judged and documented by the assessor (2 points)</label>
+  <label class="chk"><input type="checkbox" class="pr" data-p="5" id="pr7">Motor neurone disease (MND) recorded (5 points)</label>
+  <div id="prio" class="big"></div>
+  <table style="width:100%;border-collapse:collapse;font-size:14px"><tr><th style="text-align:left;padding:6px 4px;color:var(--mute)">Points</th><th style="text-align:left;padding:6px 4px;color:var(--mute)">Priority category</th></tr><tr><td style="padding:6px 4px;border-top:1px solid var(--line)">5 or more</td><td style="padding:6px 4px;border-top:1px solid var(--line)">Urgent</td></tr><tr><td style="padding:6px 4px;border-top:1px solid var(--line)">4</td><td style="padding:6px 4px;border-top:1px solid var(--line)">High</td></tr><tr><td style="padding:6px 4px;border-top:1px solid var(--line)">2–3</td><td style="padding:6px 4px;border-top:1px solid var(--line)">Medium</td></tr><tr><td style="padding:6px 4px;border-top:1px solid var(--line)">0–1</td><td style="padding:6px 4px;border-top:1px solid var(--line)">Standard</td></tr></table>
+  <p class="note">The IAT works out the priority category; this is a guide only. Assistive technology and home modifications (AT-HM) have their own separate priority systems.</p>
+</div></details>
+
+<style>.cmp table{width:100%;border-collapse:collapse;font-size:15px}.cmp th,.cmp td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}.cmp th{color:var(--mute);font-size:13px}.ok{color:var(--teal);font-weight:700}.no{color:var(--acc);font-weight:700}</style>
+<details class="sec cmp"><summary>5. Compare with a level's requirements</summary><div class="in">
+  <div class="f"><label for="cmpl">Show the published requirements for</label><select id="cmpl"><option value="">Select a level…</option><option>SaH 8</option><option>SaH 7</option><option>SaH 6</option><option>SaH 5</option><option>SaH 4</option><option>SaH 3</option><option>SaH 2</option><option>SaH 1</option><option>CHSP</option></select></div>
+  <div id="cmp"></div>
+  <p class="note">This shows the Department's published rules next to the client's current scores. Use it to check whether every area has been fully explored. Ask follow-up questions in every area, change an answer only when new information supports it, and record the reason in the IAT.</p>
+</div></details>
+
+<style>.lk table{width:100%;border-collapse:collapse;font-size:14px}.lk th,.lk td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}.lk th{color:var(--mute);font-size:13px}</style>
+<details class="sec lk"><summary>6. What each level needs</summary><div class="in"><table class="stack" id="lk"><thead><tr><th>Functional</th><th>Needs met</th><th>At or under pass mark</th><th>Over pass mark</th><th>Pass mark</th></tr></thead><tbody></tbody></table></div></details>
+
+<details class="sec"><summary>7. Practice cases</summary><div class="in"><p class="note">Made-up example clients for training. Read the description, score it yourself, then tap "Load answers" to compare. Loading a case replaces any answers on the page.</p><div id="cases"></div></div></details>
+
+<details class="sec"><summary>8. About this calculator</summary><div class="in">
+  <ul class="note" style="font-size:14px">
+    <li>Based only on the Department's published rules (technical details spreadsheet, 6 October 2026). The IAT result is the official result. If this calculator and the IAT disagree, check the answers entered and raise it with your team leader.</li>
+    <li>Medical conditions such as MND or Parkinson's are not counted directly. They count through the answers they affect: function, continence, frailty, cognition and carer strain.</li>
+    <li>Enter the answers as assessed. Nothing is saved: refreshing or closing the page clears it, and no client details are entered.</li>
+    <li>Rules version: 6 October 2026. If the Department publishes a new version, the calculator needs updating.</li>
+  </ul>
+</div></details>
+</main>
+
+<style>
+#dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+#dlg div{background:var(--bg);border-radius:12px;padding:20px;max-width:360px;width:100%}
+#dlg p{margin:0 0 16px}.row{display:flex;gap:10px;justify-content:flex-end}
+.btn.solid{background:var(--teal);color:#fff}
+</style>
+<div id="dlg" role="dialog" aria-modal="true"><div><p>Clear all answers and start a new client?</p><div class="row"><button class="btn" id="no" type="button">Cancel</button><button class="btn solid" id="yes" type="button">Clear</button></div></div></div>
+
+<script>
+{
+const RULES_DATE=new Date(2026,9,6);
+const EQ={4:[0.71186053,1.02070755,-0.35652852,0.48007714,0.28037702,0.02550563,0.09208454],5:[0.806359958,0.803869555,-0.235405215,0.599902575,0.099943959,0.009456298,-0.545523557],6:[0.67493736,0.94447164,-0.24837827,0.58309432,0.17482654,0.02359661,-0.64581493],7:[0.96960234,0.86241077,-0.20696315,0.53587197,0.07814184,0.01237632,-0.94490511],8:[0.73252901,0.74742367,-0.1746963,0.54400712,0.10146937,0.01638969,-0.95835318],9:[0.80827596,0.59121999,-0.34333424,0.48950989,0.32393384,0.02789226,-1.65846013],10:[0.711350834,0.585681388,-0.236433591,0.380220079,0.102088887,0.009128996,-1.002770292],11:[0.940583389,0.551042294,-0.144610847,0.53310576,0.151270113,0.003784435,-1.554958091]};
+const PAIR={4:['CHSP','SaH 1'],5:['SaH 1','SaH 2'],6:['SaH 2','SaH 3'],7:['SaH 3','SaH 4'],8:['SaH 4','SaH 5'],9:['SaH 5','SaH 6'],10:['SaH 6','SaH 7'],11:['SaH 7','SaH 8']};
+const pm=k=>-(EQ[k][6]+4*EQ[k][2]);
+const S=[['Without help',2],['With some help',1],['Completely unable',0]];
+const F=[
+ ['places','Get to places out of walking distance',S],['house','Heavy or moderate housework',S],['shop','Go shopping',S],['meals','Prepare meals',S],['med','Take medicine',S],['money','Handle money',S],['phone','Use the telephone',S],['comm','Use other communication device',S],['online','Use online services',S],['stairs','Climb stairs',S],['bath','Take a bath or shower',S],['dress','Dressing',S],['groom','Grooming',S],['eat','Eating',S],
+ ['upper','Upper body strength',[['No difficulty',2],['Some difficulty',1],['Completely unable',0]]],
+ ['trans','Transfers',[['Without help',3],['Minor help',2],['Major help',1],['Completely unable',0]]],
+ ['toilet','Toilet use',[['Without help',3],['Minor help',2],['Major help',1],['Completely unable',0]]],
+ ['walk','Walk',[['Without help',3],['With some help',2],['Wheelchair',1],['Completely unable',0]]],
+ ['wheel','Wheelchair mobility',[['Does not use a wheelchair',3],['Without help',2],['With some help',1],['Completely unable',0]]]];
+const NM=[['Completely unmet',0],['Partially met',1],['Completely met',2],['Does not require assistance',2]];
+const O=[['bladder','Bladder',[['Continent',2],['Occasional accident',1],['Incontinent',0]]],['bowel','Bowels',[['Continent',2],['Occasional accident',1],['Incontinent',0]]],['drive','Drives a car',[['Yes',1],['No',0]]],['lit','Health literacy difficulties',[['No',1],['Yes',0]]]];
+const ILL=['Heart attack','Hypertension','Diabetes','Cancer (not minor skin cancer)','Chronic lung disease','Congestive heart failure','Angina','Asthma','Arthritis','Kidney disease','Stroke'];
+const PHQ=['Nervous, anxious or on edge','Not able to stop or control worrying','Little interest or pleasure in doing things','Feeling down, depressed or hopeless'];
+const opt=a=>'<option value="">Select…</option>'+a.map(([t,v],i)=>`<option value="${i}">${t}</option>`).join('');
+const $=id=>document.getElementById(id);
+const ORDER=['lit','places','drive','LIGHT','house','shop','meals','med','money','phone','comm','online','walk','wheel','stairs','bath','dress','groom','eat','trans','upper','toilet','bladder','bowel'];
+$('fq').innerHTML=ORDER.map(id=>{
+ if(id==='LIGHT')return `<div class="q" style="opacity:.6"><label>Light housework</label><span class="note" style="grid-column:2/-1;margin:0">Asked in the IAT but not scored by the algorithm</span></div>`;
+ const f=F.find(x=>x[0]===id);
+ if(f){const [,l,o]=f;return `<div class="q" id="row_${id}"><label for="f_${id}">${l}<button class="ib" type="button" data-i="${id}" aria-label="About ${l}">i</button></label><select id="f_${id}">${opt(o)}</select><select id="n_${id}" aria-label="${l} – needs met">${opt(NM)}</select><div class="info" id="i_${id}" hidden></div></div>`;}
+ const [,l,o]=O.find(x=>x[0]===id);
+ return `<div class="q" id="row_${id}"><label for="f_${id}">${l}<button class="ib" type="button" data-i="${id}" aria-label="About ${l}">i</button></label><select id="f_${id}">${opt(o)}</select><span class="note" style="margin:0">No needs met question</span><div class="info" id="i_${id}" hidden></div></div>`;
+}).join('');
+const _oqUnused=O.map(([id,l,o])=>`<div class="f"><label for="f_${id}">${l}<button class="ib" type="button" data-i="${id}" aria-label="About ${l}">i</button></label><select id="f_${id}">${opt(o)}</select><div class="info" id="i_${id}" hidden></div></div>`).join('');
+$('ill').innerHTML=ILL.map((t,i)=>`<label class="chk"><input type="checkbox" class="ill" id="ill${i}">${t}</label>`).join('');
+$('phq').innerHTML=PHQ.map((t,i)=>`<div class="f"><label for="p${i}">${t}</label><select id="p${i}"><option value="">Select…</option><option value="0">Not at all (0)</option><option value="1">Several days (1)</option><option value="2">More than half the days (2)</option><option value="3">Nearly every day (3)</option></select></div>`).join('');
+const rows=[['42–48','Any','CHSP','CHSP',null],['35–41','31–36','CHSP','CHSP',null],['35–41','0–30','CHSP','SaH 1',4],['30–34','30–36','SaH 1','SaH 2',5],['30–34','0–29','SaH 2','SaH 3',6],['25–29','28–36','SaH 3','SaH 4',7],['25–29','0–27','SaH 4','SaH 5',8],['0–24','29–36','SaH 5','SaH 6',9],['0–24','23–28','SaH 6','SaH 7',10],['0–24','0–22','SaH 7','SaH 8',11]];
+document.querySelector('#lk tbody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]?pm(r[4]).toFixed(4):'–'}</td></tr>`).join('');
+
+const fval=id=>{const s=$('f_'+id);if(!s||s.value==='')return null;const list=(F.find(x=>x[0]===id)||O.find(x=>x[0]===id))[2];return list[+s.value];};
+const sel=id=>$(id).value===''?null:+$(id).value;
+const num=id=>$(id).value===''?null:+$(id).value;
+let dirty=false;
+
+function calc(){
+  const walk=fval('walk'),wcUser=walk&&walk[0]==='Wheelchair';
+  let fsum=0,nsum=0,missF=[],missN=[];
+  for(const [id,l] of F){
+    const v=fval(id),n=$('n_'+id),row=$('row_'+id);
+    let usesNM=!(id==='wheel'&&!wcUser)&&!(id==='walk'&&wcUser);
+    if(id==='wheel'&&!wcUser&&v===null){/* not a wheelchair user: default 3 */}
+    const auto=v&&(v[0]==='Without help'||v[0]==='No difficulty');
+    n.disabled=!usesNM||auto; if(auto)n.title='Automatically 2'; else n.title='';
+    if(id==='wheel'&&!wcUser){fsum+=v?v[1]:3;} else if(v===null){missF.push(l);} else fsum+=v[1];
+    $('f_'+id).classList.toggle('miss',v===null&&!(id==='wheel'&&!wcUser));
+    if(usesNM){
+      if(auto){nsum+=2;n.classList.remove('miss');}
+      else if(n.value===''){missN.push(l);n.classList.toggle('miss',v!==null);}
+      else{nsum+=NM[+n.value][1];n.classList.remove('miss');}
+    } else n.classList.remove('miss');
+  }
+  let cont=0,contMiss=false;
+  for(const [id,l] of O){const v=fval(id);if(v===null){missF.push(l);contMiss=contMiss||id==='bladder'||id==='bowel';}else{fsum+=v[1];if(id==='bladder'||id==='bowel')cont+=v[1];}}
+  const bl=fval('bladder'),bw=fval('bowel');$('contc').innerHTML=(bl&&bw)?`From section 1: bladder ${bl[0].toLowerCase()} (${2-bl[1]} lost) + bowel ${bw[0].toLowerCase()} (${2-bw[1]} lost) = <b>${4-cont} continence points lost</b>.`:'Answer bladder and bowel in section 1 – continence is taken from those answers.';
+  // compounding
+  const carer=sel('carer'),lonely=sel('lonely');
+  const g1=num('c_g1'),g2=num('c_g2'),kr=num('c_kr'),ku=num('c_ku'),kc=num('c_kc');
+  const cogNone=$('c_none').checked;['c_dem','c_cond','c_g1','c_g2','c_kr','c_ku','c_kc'].forEach(i=>$(i).disabled=cogNone);
+  const cog=!cogNone&&($('c_dem').checked||$('c_cond').checked||(g1!==null&&g1<5)||(g2!==null&&g2<4)||(kr!==null&&kr<34)||(ku!==null&&ku<=35)||(kc!==null&&kc>=3))?1:0;
+  const nIll=[...document.querySelectorAll('.ill')].filter(c=>c.checked).length;$('illn').textContent=nIll+' ticked'+(nIll>=5?' (1 point)':'');
+  const fr=[sel('fr_w'),sel('fr_t'),sel('fr_s'),sel('fr_m')];const frail=fr.reduce((a,b)=>a+(b||0),0)+(nIll>=5?1:0);
+  const ph=[0,1,2,3].map(i=>sel('p'+i));const phq=ph.reduce((a,b)=>a+(b||0),0);
+  const missC=[];if(carer===null)missC.push('Carer question');if(lonely===null)missC.push('Loneliness');if(!$('c_none').checked&&g1===null&&!$('c_dem').checked&&!$('c_cond').checked)missC.push('Cognition (tick a trigger, enter GPCOG, or tick "No cognitive concerns")');
+  ['Weight loss','Tiredness','10 steps','300 m'].forEach((t,i)=>{if(fr[i]===null)missC.push('Frailty: '+t)});
+  ph.forEach((v,i)=>{if(v===null)missC.push('PHQ-4 question '+(i+1))});
+  // eligibility
+  const iadl=['places','house','shop','meals','med','money','phone'].every(id=>{const v=fval(id);return v&&v[1]===2});
+  const barth=['stairs','eat','dress','bath','groom','trans','toilet','walk'].every(id=>{const v=fval(id);return v&&v[0]==='Without help'})&&bl&&bl[1]===2&&bw&&bw[1]===2;
+  const anyF=missF.length<F.length+O.length-1||dirty;
+  let html='',level='–',k=null;
+  const done=missF.length===0&&missN.length===0;
+  if(done&&!cog&&iadl&&barth&&frail===0&&phq===0&&missC.length===0){level='Not eligible';html+=`<p class="big">Not eligible for ongoing home support</p><p class="note">No cognition flag, no help needed with any everyday or personal care task, fully continent, frailty 0 and PHQ-4 0.</p>`;}
+  else if(done){
+    let L;
+    if(fsum>=42)L='CHSP';else if(fsum>=35)k=nsum>=31?null:4,L=nsum>=31?'CHSP':null;
+    else if(fsum>=30)k=nsum>=30?5:6;else if(fsum>=25)k=nsum>=28?7:8;else k=nsum>=29?9:nsum>=23?10:11;
+    if(k){const e=EQ[k],lost=4-cont;
+      const parts=[['Carer',carer?e[0]:0,carer?'yes':'no'],['Cognition',cog?e[1]:0,cog?'yes':'no'],['Loneliness',lonely?e[3]:0,lonely?'yes':'no'],['Frailty',frail*e[4],frail+' × '+e[4].toFixed(4)],['PHQ-4',phq*e[5],phq+' × '+e[5].toFixed(4)],['Continence',lost*-e[2],lost+' lost × '+(-e[2]).toFixed(4)]];
+      const tot=parts.reduce((a,p)=>a+p[1],0),pass=pm(k),over=tot>pass;
+      L=over?PAIR[k][1]:PAIR[k][0];
+      html+=`<p class="big">${L}</p><p>Row: ${PAIR[k][0]} / ${PAIR[k][1]} · pass mark <b>${pass.toFixed(4)}</b></p><table>${parts.map(p=>`<tr><td>${p[0]} <span class="note">(${p[2]})</span></td><td>${p[1].toFixed(4)}</td></tr>`).join('')}<tr><td><b>Compounding total</b></td><td><b>${tot.toFixed(4)}</b></td></tr></table><p>${tot.toFixed(4)} is ${over?'over':'at or under'} ${pass.toFixed(4)} → <b>${L}</b>.</p>`;
+      $('nums').innerHTML=`Functional <b>${fsum}</b>/48 · Needs met <b>${nsum}</b>/36<br>Compounding <b>${tot.toFixed(4)}</b> vs pass mark <b>${pass.toFixed(4)}</b><div class="meter"><i style="width:${Math.min(100,tot/pass*100).toFixed(0)}%"></i></div>`;
+    } else {html+=`<p class="big">${L}</p><p>Functional ${fsum}/48 and needs met ${nsum}/36 give CHSP. Compounding factors do not apply in this row.</p>`;$('nums').innerHTML=`Functional <b>${fsum}</b>/48 · Needs met <b>${nsum}</b>/36`;}
+    level=L; html=`<p>Functional score <b>${fsum}</b>/48 · Needs met score <b>${nsum}</b>/36</p>`+html;
+  } else {
+    $('nums').innerHTML=`Functional so far <b>${fsum}</b> · Needs met so far <b>${nsum}</b><br><span style="color:var(--acc)">${missF.length+missN.length} answer(s) still needed</span>`;
+    html+=`<p>Complete the function and needs met answers to see the level.</p>`;
+  }
+  if(missF.length||missN.length)html+=`<div class="warnbox"><b>Not answered (function / needs met):</b> ${[...missF,...missN.map(x=>x+' – needs met')].join(', ')}</div>`;
+  if(missC.length)html+=`<div class="warnbox"><b>Compounding questions not answered</b> (the algorithm counts a skipped question as 0): ${missC.join(', ')}</div>`;
+  if(level!=='–'&&level!=='Not eligible')html+=`<p class="note">Guide only. Compare with the IAT result. If they differ, check the answers entered.</p>`;
+  $('res').innerHTML=html;$('lvl').textContent=level;
+  last={fsum:done?fsum:null,nsum:done?nsum:null,tot:null,k:k,level:level,cog:cog,carer:carer,lonely:lonely,frail:frail,phq:phq,lost:4-cont};
+  if(done&&k)last.tot=compTotal(k);
+}
+// ---- comparison, change log, clinical note ----
+const REQ={'SaH 8':[[null],['0–24','0–22','over',11]],'SaH 7':[['0–24','0–22','atunder',11],['0–24','23–28','over',10]],'SaH 6':[['0–24','23–28','atunder',10],['0–24','29–36','over',9]],'SaH 5':[['0–24','29–36','atunder',9],['25–29','0–27','over',8]],'SaH 4':[['25–29','0–27','atunder',8],['25–29','28–36','over',7]],'SaH 3':[['25–29','28–36','atunder',7],['30–34','0–29','over',6]],'SaH 2':[['30–34','0–29','atunder',6],['30–34','30–36','over',5]],'SaH 1':[['30–34','30–36','atunder',5],['35–41','0–30','over',4]],'CHSP':[['42–48','0–36',null,null],['35–41','31–36',null,null],['35–41','0–30','atunder',4]]};
+const inR=(v,r)=>{const [a,b]=r.split('–').map(Number);return v>=a&&v<=b};
+let last={fsum:null,nsum:null,tot:null,k:null,level:'–',cog:0,carer:null,lonely:null,frail:0,phq:0,lost:0};
+function compare(){
+  const L=$('cmpl').value,box=$('cmp');if(!L){box.innerHTML='';return}
+  if(last.fsum===null){box.innerHTML='<p class="note">Complete the function and needs met answers first.</p>';return}
+  const routes=REQ[L].filter(r=>r[0]);
+  box.innerHTML=routes.map((r,i)=>{
+    const [fr,nr,cf,k]=r;const fo=inR(last.fsum,fr),no=inR(last.nsum,nr);
+    let cfTxt='Not used',cfCur='–',co=true;
+    if(cf){const pass=pm(k),t=last.k===k?last.tot:compTotal(k);cfTxt=(cf==='over'?'Over ':'At or under ')+pass.toFixed(4);cfCur=t.toFixed(4)+(last.k===k?'':' (using this row’s values)');co=cf==='over'?t>pass:t<=pass}
+    const m=b=>b?'<span class="ok">Meets</span>':'<span class="no">Does not meet</span>';
+    return `<h3>${L} – ${routes.length>1?'Route '+'ABC'[i]:'requirements'}</h3><table><tr><th>Item</th><th>Requirement</th><th>This client</th><th></th></tr><tr><td>Functional score</td><td>${fr}</td><td>${last.fsum}</td><td>${m(fo)}</td></tr><tr><td>Needs met score</td><td>${nr}</td><td>${last.nsum}</td><td>${m(no)}</td></tr><tr><td>Compounding total</td><td>${cfTxt}</td><td>${cfCur}</td><td>${cf?m(co):''}</td></tr></table>`;
+  }).join('');
+}
+function compTotal(k){const e=EQ[k];return (last.carer?e[0]:0)+(last.cog?e[1]:0)+(last.lonely?e[3]:0)+last.frail*e[4]+last.phq*e[5]+last.lost*-e[2]}
+$('cmpl').addEventListener('change',compare);
+document.querySelector('main').addEventListener('input',()=>{dirty=true;calc();compare();progress()});
+document.querySelector('main').addEventListener('change',()=>{dirty=true;calc();compare();progress();prio()});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+$('newbtn').addEventListener('click',()=>{$('dlg').style.display='flex'});
+$('no').addEventListener('click',()=>{$('dlg').style.display='none'});
+$('yes').addEventListener('click',()=>{document.querySelectorAll('main select').forEach(s=>s.value='');document.querySelectorAll('main input').forEach(i=>{i.type==='checkbox'?i.checked=false:i.value=''});dirty=false;$('cmpl').value='';$('cmp').innerHTML='';$('dlg').style.display='none';calc();progress();prio();window.scrollTo(0,0)});
+const months=(new Date().getFullYear()-RULES_DATE.getFullYear())*12+new Date().getMonth()-RULES_DATE.getMonth();
+if(months>=6){$('upd').style.display='block';$('updtxt').textContent=`These rules are from October 2026, more than ${months} months ago. Check health.gov.au for a newer "Support at Home classification algorithm technical details" and update the calculator if it has changed.`}
+const SOME='"With some help" includes prompting, reminding, supervision and standby, not only hands-on help. "Without help" means fully independent and sets needs met to 2 automatically.';
+const INFO={places:'Getting to places out of walking distance (car, bus, taxi). '+SOME,house:'Heavy or moderate housework such as vacuuming, mopping or changing beds. Light housework is not scored. '+SOME,shop:'Shopping for groceries or clothes, assuming transport is available. '+SOME,meals:'Planning and cooking full meals. Preparing only some things counts as some help. '+SOME,med:'Taking the right dose at the right time. Someone preparing or reminding counts as some help. '+SOME,money:'Handling money, paying bills, banking. '+SOME,phone:'Using the telephone, including finding and dialling numbers. '+SOME,comm:'Using other communication devices. '+SOME,online:'Using online services such as banking, MyGov or shopping. '+SOME,stairs:'Climbing a flight of stairs. '+SOME,bath:'Taking a bath or shower, including getting in and out. '+SOME,dress:'Dressing and undressing. '+SOME,groom:'Grooming such as combing hair and shaving. '+SOME,eat:'Eating, once food is prepared. '+SOME,upper:'Upper body strength. No difficulty 2, some difficulty 1, completely unable 0. "No difficulty" sets needs met to 2 automatically.',trans:'Moving between bed and chair. Without help 3, minor help 2, major help 1, unable 0.',toilet:'Getting on and off the toilet and managing clothing. Without help 3, minor help 2, major help 1, unable 0.',walk:'Without help 3, some help (person or walking aid such as a frame) 2, wheelchair 1, unable 0. If "Wheelchair" is chosen, the needs met answer moves to the wheelchair row.',wheel:'For clients who do not use a wheelchair, leave as "Does not use a wheelchair" (3 points, no needs met). For wheelchair users: without help 2, some help 1, unable 0, and answer needs met here.',bladder:'Continent 2, occasional accident 1, incontinent 0. Also counts again as a compounding factor (points lost).',bowel:'Continent 2, occasional accident 1, incontinent 0. Also counts again as a compounding factor (points lost).',drive:'Yes 1, no 0.',lit:'Health literacy difficulties: no 1, yes 0.',carer:'Yes if there are factors affecting carer availability or the sustainability of the care relationship, for any carer. Ask about every carer. Counts once.',cog:'Switched on by any one trigger. Two or more still count once. If there is no confirmed diagnosis, complete the GPCOG, including Step 2 with an informant where possible.',contc:'No separate question: points lost come from the bladder and bowel answers (continent 0, occasional accident 1, incontinent 2 each). Each point lost adds the row\u2019s continence value.',lonely:'Occasionally, sometimes or most of the time = yes. "Not sure" = no, so explore the question in different words before recording "not sure".',frail:'1 point each, maximum 5. Walking questions are without aids. Tiredness counts only at "all of the time". The 11 illnesses together are one question: 5 or more = 1 point.',phq:'Add the four answers (0–3 each) for a total of 0–12. PHQ-4 has very little effect on the level. GDS is not used.'};
+document.addEventListener('click',e=>{const b=e.target.closest('.ib');if(!b)return;e.preventDefault();const box=$('i_'+b.dataset.i);if(!box)return;if(!box.textContent)box.textContent=INFO[b.dataset.i]||'';box.hidden=!box.hidden});
+const CASES=[
+ {t:'Case 1 – Lives alone, mostly independent',d:'Needs some help with heavy housework, shopping and getting to appointments (family drives her; housework only partly covered). Independent with all personal care and walking. Occasional bladder accidents, bowel continent. Does not drive. No health literacy difficulties. No carer concerns. GPCOG Step 1 score 8. Feels lonely sometimes. No frailty items. PHQ-4: several days on one question.',
+  a:{f_places:2,n_places:3,f_house:2,n_house:2,f_shop:2,n_shop:3,f_meals:1,f_med:1,f_money:1,f_phone:1,f_comm:1,f_online:1,f_stairs:1,f_bath:1,f_dress:1,f_groom:1,f_eat:1,f_upper:1,f_trans:1,f_toilet:1,f_walk:1,f_wheel:1,f_bladder:2,f_bowel:1,f_drive:2,f_lit:1,carer:2,c_g1:'8',lonely:4,fr_w:1,fr_t:1,fr_s:2,fr_m:2,p0:2,p1:1,p2:1,p3:1}},
+ {t:'Case 2 – The guide’s worked example',d:'Needs some help with all everyday and personal care tasks, minor help with transfers and toilet, walks with a frame. Needs met: 7 completely met, the rest partially met. Occasional bladder accidents, bowel continent. Does not drive. Has health literacy difficulties. Daughter is struggling to keep caring. GPCOG Step 1 score 4. Not lonely. Difficulty with 10 steps and 300 m without aids. PHQ-4 all "not at all".',
+  a:{f_places:2,f_house:2,f_shop:2,f_meals:2,f_med:2,f_money:2,f_phone:2,f_comm:2,f_online:2,f_stairs:2,f_bath:2,f_dress:2,f_groom:2,f_eat:2,f_upper:2,f_trans:2,f_toilet:2,f_walk:2,f_wheel:1,n_places:3,n_house:3,n_shop:3,n_meals:3,n_med:3,n_money:3,n_phone:3,n_comm:2,n_online:2,n_stairs:2,n_bath:2,n_dress:2,n_groom:2,n_eat:2,n_upper:2,n_trans:2,n_toilet:2,n_walk:2,f_bladder:2,f_bowel:1,f_drive:2,f_lit:2,carer:1,c_g1:'4',lonely:1,fr_w:1,fr_t:1,fr_s:1,fr_m:1,p0:1,p1:1,p2:1,p3:1}},
+ {t:'Case 3 – Advanced dementia, high needs',d:'Confirmed dementia (geriatrician). Unable to do most everyday tasks; some help with medicine, phone, bathing, dressing and grooming; independent with eating once food is ready; some upper body weakness. Major help with transfers and toilet, walks with a frame. Most needs partially met by husband, some unmet. Incontinent of bladder, occasional bowel accidents. Husband close to breakdown. Lonely most of the time. Tired all the time, difficulty with steps and 300 m. Has 3 listed illnesses. PHQ-4 several days on each question.',
+  a:{f_places:3,f_house:3,f_shop:3,f_meals:3,f_med:2,f_money:3,f_phone:2,f_comm:3,f_online:3,f_stairs:3,f_bath:2,f_dress:2,f_groom:2,f_eat:1,f_upper:2,f_trans:3,f_toilet:3,f_walk:2,f_wheel:1,n_places:2,n_house:1,n_shop:2,n_meals:2,n_med:2,n_money:2,n_phone:2,n_comm:1,n_online:1,n_stairs:1,n_bath:2,n_dress:2,n_groom:2,n_upper:2,n_trans:1,n_toilet:2,n_walk:2,f_bladder:3,f_bowel:2,f_drive:2,f_lit:2,carer:1,c_dem:true,lonely:5,fr_w:1,fr_t:2,fr_s:1,fr_m:1,ill1:true,ill2:true,ill8:true,p0:2,p1:2,p2:2,p3:2}},
+ {t:'Case 4 – Wheelchair user',d:'Uses a wheelchair independently (needs met at the wheelchair row: partially met). Some help getting to places, with housework, shopping, meals and online services (all partially met); independent with medicine, money, phone and other devices. Independent with eating, grooming and upper body. Minor help with transfers and toilet (partially met), bathing and dressing some help (partially met). Unable to climb stairs (unmet). Continent. Does not drive. No carer concerns. GPCOG Step 1 score 7. Not lonely. Difficulty with 10 steps and 300 m. Has 5 listed illnesses. PHQ-4 all "not at all".',
+  a:{f_places:2,f_house:2,f_shop:2,f_meals:2,f_med:1,f_money:1,f_phone:1,f_comm:1,f_online:2,f_stairs:3,f_bath:2,f_dress:2,f_groom:1,f_eat:1,f_upper:1,f_trans:2,f_toilet:2,f_walk:3,f_wheel:2,n_places:2,n_house:2,n_shop:2,n_meals:2,n_online:2,n_stairs:1,n_bath:2,n_dress:2,n_trans:2,n_toilet:2,n_wheel:2,f_bladder:1,f_bowel:1,f_drive:2,f_lit:1,carer:2,c_g1:'7',lonely:1,fr_w:1,fr_t:1,fr_s:1,fr_m:1,ill0:true,ill1:true,ill2:true,ill4:true,ill8:true,p0:1,p1:1,p2:1,p3:1}}];
+$('cases').innerHTML=CASES.map((c,i)=>`<div class="case"><h3>${c.t}</h3><p class="note" style="font-size:14px;color:var(--ink)">${c.d}</p><button class="btn" type="button" data-case="${i}">Load answers</button></div>`).join('');
+function clearAll(){document.querySelectorAll('main select').forEach(s=>s.value='');document.querySelectorAll('main input').forEach(i=>{i.type==='checkbox'?i.checked=false:i.value=''});$('cmpl').value='';$('cmp').innerHTML=''}
+$('cases').addEventListener('click',e=>{const b=e.target.closest('[data-case]');if(!b)return;clearAll();const a=CASES[+b.dataset.case].a;for(const [id,v] of Object.entries(a)){const el=$(id);if(!el)continue;if(el.type==='checkbox')el.checked=v;else if(el.tagName==='SELECT')el.selectedIndex=v;else el.value=v}dirty=true;calc();progress();prio();document.querySelector('#res').closest('details').open=true;document.querySelector('#res').closest('details').scrollIntoView({behavior:'smooth'})});
+function progress(){
+  const wc=$('f_walk').selectedIndex===3;let fa=0,ft=0;
+  for(const [id] of F){if(id==='wheel'&&!wc)continue;ft++;if($('f_'+id).value!=='')fa++;const n=$('n_'+id);if(!n.disabled&&!(id==='walk'&&wc)&&!(id==='wheel'&&!wc)){ft++;if(n.value!=='')fa++}}
+  for(const [id] of O){ft++;if($('f_'+id).value!=='')fa++}
+  const cogDone=$('c_none').checked||$('c_dem').checked||$('c_cond').checked||['c_g1','c_g2','c_kr','c_ku','c_kc'].some(i=>$(i).value!=='');
+  const cl=['carer','lonely','fr_w','fr_t','fr_s','fr_m','p0','p1','p2','p3'];const ca=cl.filter(i=>$(i).value!=='').length+(cogDone?1:0);
+  $('prog1').textContent=fa+' of '+ft+' answered';$('prog1').classList.toggle('done',fa===ft);
+  $('prog2').textContent=ca+' of 11 answered';$('prog2').classList.toggle('done',ca===11);
+}
+try{if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js')}catch(e){}
+
+function prio(){
+  const pts=[...document.querySelectorAll('.pr')].filter(c=>c.checked).reduce((a,c)=>a+ +c.dataset.p,0);
+  const cat=pts>=5?'Urgent':pts===4?'High':pts>=2?'Medium':'Standard';
+  $('prio').textContent=`Priority score ${pts} → ${cat}`;$('prio_s').textContent=cat;
+  $('lvl').dataset.p=cat;const pl=$('pline');if(pl)pl.textContent='Priority: '+cat;
+}
+
+calc();progress();prio();
+}
+</script>
+</body>
+</html>
