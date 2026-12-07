@@ -72,6 +72,19 @@ details.sec>summary::after{content:"+";color:var(--teal)}details.sec[open]>summa
 h3{font-size:16px;margin:16px 0 4px;color:var(--teal)}
 .note{font-size:13px;color:var(--mute);margin:6px 0}
 @media(max-width:600px){.q,.qh{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.q label{grid-column:1/-1}.qh span:first-child{display:none}.f{grid-template-columns:minmax(0,1fr)}}
+
+/* tap buttons */
+.q{grid-template-columns:minmax(0,1fr)!important}.qh{display:none!important}
+.q label{grid-column:auto!important}
+.f{grid-template-columns:minmax(0,1fr)!important}
+select.hid{display:none!important}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.seg .cap{flex:0 0 100%;font-size:12px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.seg button{flex:1 1 auto;min-width:64px;min-height:44px;padding:6px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.2;cursor:pointer}
+.seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.seg.miss button{border-color:var(--acc)}
+.seg .msg{display:none;font-size:14px;color:var(--mute);padding:10px 0}
+.seg.off button{display:none}.seg.off .msg{display:block}
 </style>
 <main class="wrap">
 <details class="sec" open><summary>1. Function and needs met<span class="prog" id="prog1"></span></summary><div class="in">
@@ -203,9 +216,24 @@ document.querySelector('#lk tbody').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><
 const fval=id=>{const s=$('f_'+id);if(!s||s.value==='')return null;const list=(F.find(x=>x[0]===id)||O.find(x=>x[0]===id))[2];return list[+s.value];};
 const sel=id=>$(id).value===''?null:+$(id).value;
 const num=id=>$(id).value===''?null:+$(id).value;
+
+/* ---- tap buttons mirror the hidden selects ---- */
+const SHORT={'With some help':'Some help','Completely unable':'Unable','Completely unmet':'Unmet','Partially met':'Partly met','Completely met':'Met','Does not require assistance':'Not required','Does not use a wheelchair':'No wheelchair','Occasional accident':'Occasional','None, or 1–5 kg / less than 5%':'None or up to 5 kg / 5%','More than 5 kg or more than 5%':'Over 5 kg or 5%','Some, a little or none of the time':'Not all the time','No, not at all':'No','Not at all (0)':'0 · Not at all','Several days (1)':'1 · Several days','More than half the days (2)':'2 · Over half the days','Nearly every day (3)':'3 · Nearly every day'};
+const segs=[];
+document.querySelectorAll('main select').forEach(sl=>{
+  if(sl.id==='cmpl')return;
+  sl.classList.add('hid');
+  const d=document.createElement('div');d.className='seg';d.setAttribute('role','group');
+  const cap=sl.id.startsWith('f_')&&$('n_'+sl.id.slice(2))?'Function':sl.id.startsWith('n_')?'Needs met':'';
+  d.innerHTML=(cap?`<span class="cap">${cap}</span>`:'')+[...sl.options].filter(o=>o.value!=='').map(o=>`<button type="button" data-v="${o.index}" aria-pressed="false">${SHORT[o.text]||o.text}</button>`).join('')+'<span class="msg"></span>';
+  d.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||sl.disabled)return;const i=+b.dataset.v;sl.selectedIndex=sl.selectedIndex===i?0:i;sl.dispatchEvent(new Event('change',{bubbles:true}))});
+  sl.after(d);segs.push([sl,d]);
+});
+function syncSegs(){for(const [sl,d] of segs){d.querySelectorAll('button').forEach(b=>{const on=+b.dataset.v===sl.selectedIndex;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});d.classList.toggle('miss',sl.classList.contains('miss'));d.classList.toggle('off',sl.disabled);d.querySelector('.msg').textContent=sl.disabled?(sl.title==='Automatically 2'?'Needs met: automatically 2':'Needs met: not used for this answer'):''}}
 let dirty=false;
 
 function calc(){
+  queueMicrotask(syncSegs);
   const walk=fval('walk'),wcUser=walk&&walk[0]==='Wheelchair';
   let fsum=0,nsum=0,missF=[],missN=[];
   for(const [id,l] of F){
